@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FreshDeals</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --green:#1a7a4a;--green2:#2da05f;--gl:#e8f5ee;
+  --amber:#e07b00;--al:#fff4e0;
+  --red:#d63b2f;--rl:#fdecea;
+  --blue:#2563eb;--bl:#eff6ff;
+  --bg:#f5f4f0;--card:#fff;--text:#1a1a18;--muted:#6b6b65;
+  --border:#e0dfd8;--r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* header */
+header{background:var(--green);padding:0 20px;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.18);}
+.hi{max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;color:#fff;}
+.logo span{color:#7edba4;}
+.eco-badge{background:rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:500;padding:4px 11px;border-radius:20px;cursor:pointer;}
+
+/* pages */
+.page{display:none;padding-bottom:80px;}
+.page.active{display:block;}
+
+/* hero */
+.hero{background:linear-gradient(135deg,var(--green),#0e5c35);color:#fff;padding:24px 20px 20px;}
+.hero-in{max-width:480px;margin:0 auto;}
+.hero h1{font-family:'Syne',sans-serif;font-weight:800;font-size:25px;line-height:1.2;margin-bottom:5px;}
+.hero p{font-size:13px;opacity:.85;margin-bottom:16px;}
+.gps-bar{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.gps-bar:hover{background:rgba(255,255,255,.2);}
+.gps-dot{width:10px;height:10px;background:#7edba4;border-radius:50%;animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+.gps-txt{font-size:13px;font-weight:500;flex:1;}
+.gps-txt small{display:block;font-size:11px;opacity:.7;font-weight:400;}
+
+/* filters */
+.filters{background:var(--card);border-bottom:1px solid var(--border);padding:0 20px;overflow-x:auto;scrollbar-width:none;}
+.filters::-webkit-scrollbar{display:none;}
+.fi{max-width:480px;margin:0 auto;display:flex;gap:7px;padding:11px 0;white-space:nowrap;}
+.fb{padding:6px 15px;border-radius:20px;border:1.5px solid var(--border);background:transparent;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--muted);transition:all .15s;}
+.fb:hover{border-color:var(--green);color:var(--green);}
+.fb.active{background:var(--green);border-color:var(--green);color:#fff;}
+
+/* stats */
+.stats{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 20px 6px;}
+.sc{background:var(--card);border-radius:12px;padding:13px 10px;text-align:center;border:1px solid var(--border);}
+.sc .num{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;color:var(--green);line-height:1;}
+.sc .lbl{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* eco bar */
+.eco-wrap{max-width:480px;margin:0 auto;padding:0 20px 10px;}
+.eco-card{background:linear-gradient(135deg,#0e5c35,var(--green));border-radius:13px;padding:13px 16px;display:flex;align-items:center;gap:12px;color:#fff;}
+.eco-icon{font-size:26px;}
+.eco-info{flex:1;}
+.eco-lbl{font-size:11px;opacity:.8;}
+.eco-pts{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;}
+.eco-bw{background:rgba(255,255,255,.25);border-radius:4px;height:5px;margin-top:4px;}
+.eco-bf{background:#7edba4;height:5px;border-radius:4px;transition:width .6s;}
+.eco-nxt{font-size:11px;opacity:.7;margin-top:3px;}
+
+/* section title */
+.stitle{max-width:480px;margin:0 auto;padding:14px 20px 7px;display:flex;align-items:center;justify-content:space-between;}
+.stitle h2{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;}
+.sort-btn{font-size:12px;color:var(--green);cursor:pointer;font-weight:500;background:none;border:none;font-family:'DM Sans',sans-serif;}
+
+/* deals */
+.deals{max-width:480px;margin:0 auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:11px;}
+.dc{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;animation:fu .3s ease both;}
+.dc:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.09);}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.ct{display:flex;align-items:center;gap:12px;padding:14px;}
+.dicon{width:52px;height:52px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;background:var(--gl);}
+.dinfo{flex:1;min-width:0;}
+.dname{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dsname{font-size:12px;color:var(--muted);margin-top:2px;}
+.dbadge{font-size:11px;color:var(--green);font-weight:600;background:var(--gl);padding:2px 8px;border-radius:10px;margin-top:4px;display:inline-block;cursor:pointer;}
+.dbadge:hover{background:#c5e8d4;}
+.pcol{text-align:right;flex-shrink:0;}
+.op{font-size:12px;color:var(--muted);text-decoration:line-through;}
+.dp{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;color:var(--green);line-height:1.1;}
+.dtag{display:inline-flex;background:var(--red);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:3px 8px;border-radius:7px;margin-top:3px;}
+.us{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;font-size:12px;font-weight:500;border-top:1px solid var(--border);}
+.us.high{background:var(--rl);color:var(--red);}
+.us.mid{background:var(--al);color:var(--amber);}
+.us.low{background:var(--gl);color:var(--green);}
+
+/* MAP */
+.mhdr{background:var(--green);color:#fff;padding:16px 20px;}
+.mhdr-in{max-width:480px;margin:0 auto;}
+.mhdr h2{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:3px;}
+.mhdr p{font-size:13px;opacity:.8;}
+#map{height:300px;width:100%;max-width:480px;margin:0 auto;display:block;}
+.mwrap{max-width:480px;margin:0 auto;}
+.slist{max-width:480px;margin:0 auto;padding:12px 20px 0;}
+.scard{background:var(--card);border-radius:13px;border:1px solid var(--border);padding:13px 15px;margin-bottom:9px;cursor:pointer;transition:box-shadow .15s;}
+.scard:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);}
+.sct{display:flex;align-items:center;gap:11px;}
+.sbadge{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.sbadge.gs{background:var(--gl);}
+.sbadge.cu{background:var(--al);}
+.sbadge.sv{background:var(--bl);}
+.scname{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;}
+.scaddr{font-size:12px;color:var(--muted);margin-top:2px;}
+.opentag{font-size:11px;font-weight:600;color:var(--green);background:var(--gl);padding:2px 8px;border-radius:8px;margin-top:3px;display:inline-block;}
+.sdist{font-size:12px;font-weight:600;color:var(--green);background:var(--gl);padding:3px 10px;border-radius:10px;}
+.sitems{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap;}
+.spill{background:var(--bg);border-radius:7px;padding:3px 9px;font-size:12px;}
+.spill .pd{color:var(--red);font-weight:600;}
+.popup-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;}
+.popup-items{font-size:12px;color:#444;line-height:1.7;}
+.pdisc{color:var(--red);font-weight:600;}
+.popup-btn{margin-top:8px;background:var(--green);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;width:100%;}
+
+/* WISHLIST */
+.wpage{padding:20px;}
+.wpage-in{max-width:480px;margin:0 auto;}
+.page-hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.page-hdr h2{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;}
+.wish-empty{text-align:center;padding:50px 0;}
+.wish-empty .we-icon{font-size:52px;margin-bottom:12px;}
+.wish-empty h3{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:6px;}
+.wish-empty p{font-size:13px;color:var(--muted);}
+.wcard{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:10px;cursor:pointer;transition:box-shadow .15s;}
+.wcard:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);}
+.wcard-icon{width:50px;height:50px;border-radius:11px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.wcard-info{flex:1;min-width:0;}
+.wcard-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wcard-store{font-size:12px;color:var(--muted);margin-top:2px;}
+.wcard-price{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--green);}
+.wcard-right{text-align:right;flex-shrink:0;}
+.wcard-disc{background:var(--red);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:3px 8px;border-radius:7px;}
+.wcard-del{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;margin-top:4px;}
+.wcard-del:hover{color:var(--red);}
+.wish-summary{background:var(--card);border-radius:13px;border:1px solid var(--border);padding:16px;margin-bottom:16px;}
+.ws-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px;}
+.ws-row:last-child{margin-bottom:0;font-weight:600;font-size:14px;color:var(--text);}
+.ws-row span:last-child{color:var(--green);}
+
+/* MY PAGE */
+.mypage{padding:20px;}
+.mypage-in{max-width:480px;margin:0 auto;}
+.profile-card{background:linear-gradient(135deg,#0e5c35,var(--green));border-radius:20px;padding:24px 20px;color:#fff;margin-bottom:16px;}
+.profile-top{display:flex;align-items:center;gap:16px;margin-bottom:16px;}
+.avatar{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
+.profile-info .pname{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+.profile-info .pemail{font-size:12px;opacity:.75;margin-top:2px;}
+.profile-info .plevel{margin-top:6px;background:rgba(255,255,255,.2);border-radius:8px;padding:2px 10px;font-size:12px;font-weight:600;display:inline-block;}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.pstat{background:rgba(255,255,255,.12);border-radius:10px;padding:10px;text-align:center;}
+.pstat .pn{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+.pstat .pl{font-size:10px;opacity:.75;margin-top:2px;}
+.eco-summary{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:16px;margin-bottom:14px;}
+.eco-sum-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.eco-sum-top h3{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;}
+.eco-sum-top span{font-size:12px;color:var(--green);font-weight:600;}
+.eco-prog{background:var(--bg);border-radius:8px;height:10px;margin-bottom:8px;}
+.eco-prog-fill{background:linear-gradient(90deg,var(--green2),var(--green));height:10px;border-radius:8px;transition:width .6s;}
+.eco-prog-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+.coupons-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.coupons-row::-webkit-scrollbar{display:none;}
+.coupon{background:linear-gradient(135deg,var(--green),var(--green2));border-radius:12px;padding:12px 16px;min-width:130px;color:#fff;flex-shrink:0;}
+.coup-disc{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;}
+.coup-name{font-size:11px;opacity:.8;margin-top:2px;}
+.coup-exp{font-size:10px;opacity:.6;margin-top:4px;}
+.section-card{background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:14px;}
+.section-card-title{padding:14px 16px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;border-bottom:1px solid var(--border);background:var(--bg);}
+.menu-item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+.menu-item:last-child{border-bottom:none;}
+.menu-item:hover{background:var(--bg);}
+.mi-icon{font-size:18px;width:28px;text-align:center;}
+.mi-text{flex:1;font-size:14px;}
+.mi-val{font-size:13px;color:var(--muted);}
+.mi-arr{color:var(--muted);font-size:16px;}
+.badge-red{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;}
+.history-item{display:flex;align-items:center;gap:11px;padding:11px 16px;border-bottom:1px solid var(--border);}
+.history-item:last-child{border-bottom:none;}
+.hi-icon{width:38px;height:38px;border-radius:9px;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.hi-info{flex:1;}
+.hi-name{font-size:13px;font-weight:500;}
+.hi-date{font-size:11px;color:var(--muted);margin-top:2px;}
+.hi-pts{font-size:13px;font-weight:700;color:var(--green);}
+
+/* bottom nav */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);padding:0 10px 6px;display:flex;justify-content:space-around;z-index:200;}
+.nb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 12px;cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;color:var(--muted);font-size:10px;font-weight:500;transition:color .15s;min-width:60px;}
+.nb.active{color:var(--green);}
+.nb svg{width:21px;height:21px;stroke-width:1.8;}
+
+/* modal */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:300;opacity:0;pointer-events:none;transition:opacity .25s;}
+.mov.open{opacity:1;pointer-events:all;}
+.modal{background:var(--card);width:100%;max-width:480px;margin:0 auto;border-radius:24px 24px 0 0;padding:22px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:88vh;overflow-y:auto;}
+.mov.open .modal{transform:translateY(0);}
+.mhandle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+.micon{font-size:50px;text-align:center;margin-bottom:10px;}
+.mname{font-family:'Syne',sans-serif;font-weight:800;font-size:21px;text-align:center;margin-bottom:4px;}
+.mstore{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px;}
+.mprices{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:18px;}
+.morig{font-size:17px;color:var(--muted);text-decoration:line-through;}
+.mdisc{font-family:'Syne',sans-serif;font-weight:800;font-size:30px;color:var(--green);}
+.mdtag{background:var(--red);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;padding:5px 11px;border-radius:9px;}
+.mir{display:flex;gap:9px;margin-bottom:14px;}
+.mic{flex:1;background:var(--bg);border-radius:11px;padding:11px;text-align:center;}
+.mic .cl{font-size:11px;color:var(--muted);margin-bottom:3px;}
+.mic .cv{font-weight:600;font-size:14px;}
+.mbtn{width:100%;border:none;border-radius:13px;padding:15px;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;cursor:pointer;transition:all .2s;margin-top:7px;}
+.mbtn.primary{background:var(--green);color:#fff;}
+.mbtn.primary:hover{background:#155c38;}
+.mbtn.secondary{background:#fff;color:var(--green);border:2px solid var(--green);}
+.mbtn.secondary:hover{background:var(--gl);}
+.mbtn.wish{background:#fff;color:var(--red);border:2px solid var(--red);}
+.mbtn.wish.added{background:var(--rl);}
+.qr-sec{display:none;text-align:center;margin-top:14px;}
+.qr-sec.show{display:block;}
+.qr-code{display:inline-block;width:110px;height:110px;background:repeating-linear-gradient(0deg,#1a7a4a 0px,#1a7a4a 6px,transparent 6px,transparent 12px),repeating-linear-gradient(90deg,#1a7a4a 0px,#1a7a4a 6px,transparent 6px,transparent 12px);border:3px solid var(--green);border-radius:8px;margin:10px auto;position:relative;}
+.qr-code::after{content:'';position:absolute;inset:18px;background:#fff;border-radius:3px;}
+.qr-txt{font-size:12px;color:var(--muted);margin-top:6px;}
+
+/* toast */
+.toast{position:fixed;top:68px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--text);color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;font-weight:500;transition:transform .3s;z-index:400;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-state .ei{font-size:44px;margin-bottom:10px;}
+.empty-state h3{font-family:'Syne',sans-serif;font-weight:700;color:var(--text);margin-bottom:5px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hi">
+    <div class="logo">Fresh<span>Deals</span></div>
+    <div class="eco-badge" onclick="switchPage('my')">🌱 <span id="ecoText">420</span>p</div>
+  </div>
+</header>
+
+<!-- ══ HOME ══ -->
+<div id="homePage" class="page active">
+  <div class="hero">
+    <div class="hero-in">
+      <h1>지금 근처<br>할인 식품 탐색</h1>
+      <p>유통기한 임박 상품을 최대 60% 할인가로 — 지구도 지갑도 지켜요</p>
+      <div class="gps-bar" onclick="switchPage('map')">
+        <div class="gps-dot"></div>
+        <div class="gps-txt">아주대학교 정문 앞 <small>반경 500m · 편의점 3곳 → 지도 보기</small></div>
+        <span style="opacity:.6;font-size:16px">›</span>
+      </div>
+    </div>
+  </div>
+  <div class="filters"><div class="fi">
+    <button class="fb active" onclick="filterDeals('all',this)">전체</button>
+    <button class="fb" onclick="filterDeals('high',this)">🔥 60%+ 할인</button>
+    <button class="fb" onclick="filterDeals('food',this)">🍱 도시락·밥</button>
+    <button class="fb" onclick="filterDeals('snack',this)">🍞 빵·샌드위치</button>
+    <button class="fb" onclick="filterDeals('drink',this)">🥤 음료</button>
+    <button class="fb" onclick="filterDeals('close',this)">📍 100m 이내</button>
+  </div></div>
+  <div class="stats">
+    <div class="sc"><div class="num" id="statItems">8</div><div class="lbl">할인 상품</div></div>
+    <div class="sc"><div class="num" id="statStores">3</div><div class="lbl">참여 매장</div></div>
+    <div class="sc"><div class="num">최대 60%</div><div class="lbl">할인율</div></div>
+  </div>
+  <div class="eco-wrap">
+    <div class="eco-card">
+      <div class="eco-icon">🌿</div>
+      <div class="eco-info">
+        <div class="eco-lbl">내 에코포인트</div>
+        <div class="eco-pts"><span id="ecoPtsNum">420</span> P</div>
+        <div class="eco-bw"><div class="eco-bf" id="ecoBar" style="width:84%"></div></div>
+        <div class="eco-nxt" id="ecoNxt">다음 쿠폰까지 80p 남았어요!</div>
+      </div>
+    </div>
+  </div>
+  <div class="stitle"><h2>🏪 근처 할인 상품</h2><button class="sort-btn" onclick="toggleSort()">거리순 ↕</button></div>
+  <div class="deals" id="dealsList"></div>
+</div>
+
+<!-- ══ MAP ══ -->
+<div id="mapPage" class="page">
+  <div class="mhdr"><div class="mhdr-in">
+    <h2>🗺️ 캠퍼스 할인 지도</h2>
+    <p>아주대학교 주변 참여 편의점 실시간 현황</p>
+  </div></div>
+  <div class="mwrap"><div id="map"></div></div>
+  <div class="slist" id="storeList"></div>
+</div>
+
+<!-- ══ WISHLIST ══ -->
+<div id="wishPage" class="page">
+  <div class="wpage"><div class="wpage-in">
+    <div class="page-hdr">
+      <span style="font-size:24px">❤️</span>
+      <h2>찜 목록</h2>
+    </div>
+    <div id="wishContent"></div>
+  </div></div>
+</div>
+
+<!-- ══ MY PAGE ══ -->
+<div id="myPage" class="page">
+  <div class="mypage"><div class="mypage-in">
+
+    <div class="profile-card">
+      <div class="profile-top">
+        <div class="avatar">🎓</div>
+        <div class="profile-info">
+          <div class="pname">김아주</div>
+          <div class="pemail">ajou2024@ajou.ac.kr</div>
+          <div class="plevel">🌿 에코 챔피언</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="pn">23</div><div class="pl">총 구매</div></div>
+        <div class="pstat"><div class="pn">420P</div><div class="pl">에코포인트</div></div>
+        <div class="pstat"><div class="pn">₩18,400</div><div class="pl">절약 금액</div></div>
+      </div>
+    </div>
+
+    <div class="eco-summary">
+      <div class="eco-sum-top">
+        <h3>🌱 에코포인트</h3>
+        <span onclick="showToast('포인트 내역 준비 중!')">내역 보기 ›</span>
+      </div>
+      <div class="eco-prog"><div class="eco-prog-fill" style="width:84%"></div></div>
+      <div class="eco-prog-lbl"><span>420P</span><span>다음 쿠폰 500P</span></div>
+    </div>
+
+    <div class="stitle" style="padding:0 0 10px"><h2>🎟️ 보유 쿠폰</h2></div>
+    <div class="coupons-row">
+      <div class="coupon"><div class="coup-disc">10% OFF</div><div class="coup-name">GS25 전 상품</div><div class="coup-exp">~6월 30일</div></div>
+      <div class="coupon" style="background:linear-gradient(135deg,#0a4a2a,#1a6a3a)"><div class="coup-disc">500P 적립</div><div class="coup-name">임박 식품 구매 시</div><div class="coup-exp">~7월 15일</div></div>
+      <div class="coupon" style="background:linear-gradient(135deg,#1a4070,#2563eb)"><div class="coup-disc">무료</div><div class="coup-name">음료 1개 교환권</div><div class="coup-exp">~6월 15일</div></div>
+    </div>
+
+    <div style="height:16px"></div>
+    <div class="section-card">
+      <div class="section-card-title">구매 내역</div>
+      <div class="history-item"><div class="hi-icon">🍱</div><div class="hi-info"><div class="hi-name">치킨마요 도시락 — GS25</div><div class="hi-date">2026.05.28 · -50% 할인</div></div><div class="hi-pts">+20P</div></div>
+      <div class="history-item"><div class="hi-icon">🍞</div><div class="hi-info"><div class="hi-name">크림치즈 베이글 — GS25</div><div class="hi-date">2026.05.27 · -40% 할인</div></div><div class="hi-pts">+20P</div></div>
+      <div class="history-item"><div class="hi-icon">🥤</div><div class="hi-info"><div class="hi-name">아이스 아메리카노 — CU</div><div class="hi-date">2026.05.26 · -20% 할인</div></div><div class="hi-pts">+20P</div></div>
+      <div class="history-item" style="border:none"><div class="hi-icon">🍙</div><div class="hi-info"><div class="hi-name">참치마요 삼각김밥 2입 — 7-Eleven</div><div class="hi-date">2026.05.25 · -60% 할인</div></div><div class="hi-pts">+20P</div></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">설정</div>
+      <div class="menu-item" onclick="showToast('알림 설정 준비 중!')"><div class="mi-icon">🔔</div><div class="mi-text">할인 알림 설정</div><div class="mi-val">ON</div><div class="mi-arr">›</div></div>
+      <div class="menu-item" onclick="showToast('선호 카테고리 준비 중!')"><div class="mi-icon">⭐</div><div class="mi-text">선호 카테고리</div><div class="mi-val">도시락, 빵</div><div class="mi-arr">›</div></div>
+      <div class="menu-item" onclick="showToast('내 주변 반경 준비 중!')"><div class="mi-icon">📍</div><div class="mi-text">탐색 반경</div><div class="mi-val">500m</div><div class="mi-arr">›</div></div>
+      <div class="menu-item" onclick="showToast('개인정보 설정 준비 중!')"><div class="mi-icon">🔒</div><div class="mi-text">개인정보 및 보안</div><div class="mi-arr">›</div></div>
+      <div class="menu-item" onclick="showToast('로그아웃 되었습니다!')"><div class="mi-icon">🚪</div><div class="mi-text" style="color:var(--red)">로그아웃</div><div class="mi-arr">›</div></div>
+    </div>
+
+  </div></div>
+</div>
+
+<!-- ══ BOTTOM NAV ══ -->
+<div class="bnav">
+  <button class="nb active" id="navHome" onclick="switchPage('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>홈
+  </button>
+  <button class="nb" id="navMap" onclick="switchPage('map')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>지도
+  </button>
+  <button class="nb" id="navWish" onclick="switchPage('wish')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>찜
+  </button>
+  <button class="nb" id="navMy" onclick="switchPage('my')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>마이
+  </button>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="mov" id="mov" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="micon" id="mIcon"></div>
+    <div class="mname" id="mName"></div>
+    <div class="mstore" id="mStore"></div>
+    <div class="mprices">
+      <span class="morig" id="mOrig"></span>
+      <span class="mdisc" id="mDisc"></span>
+      <span class="mdtag" id="mTag"></span>
+    </div>
+    <div class="mir">
+      <div class="mic"><div class="cl">📍 거리</div><div class="cv" id="mDist"></div></div>
+      <div class="mic"><div class="cl">⏰ 남은 시간</div><div class="cv" id="mTime"></div></div>
+      <div class="mic"><div class="cl">📦 재고</div><div class="cv" id="mStock"></div></div>
+    </div>
+    <button class="mbtn primary" id="claimBtn" onclick="claimDeal()">QR 코드 받기</button>
+    <button class="mbtn wish" id="wishBtn" onclick="toggleWish()">❤️ 찜하기</button>
+    <button class="mbtn secondary" onclick="goMapFromModal()">🗺️ 지도에서 매장 보기</button>
+    <div class="qr-sec" id="qrSec">
+      <div class="qr-code"></div>
+      <p class="qr-txt">계산대에 이 QR코드를 보여주세요<br><strong>할인이 자동 적용됩니다</strong></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var stores=[
+  {id:'gs25',name:'GS25 아주대점',emoji:'🟢',bc:'gs',lat:37.2787656,lng:127.0440545,addr:'원천동 18-1 (캠퍼스 내부)',distM:80,color:'#1a7a4a'},
+  {id:'cu',name:'CU 아주대후문점',emoji:'🟠',bc:'cu',lat:37.2797297,lng:127.0433774,addr:'월드컵로 205 (정문 옆)',distM:130,color:'#e07b00'},
+  {id:'seven',name:'7-Eleven 아주대입구점',emoji:'🔵',bc:'sv',lat:37.278099,lng:127.0447767,addr:'원천동 29-51 (입구 방향)',distM:210,color:'#2563eb'}
+];
+
+var deals=[
+  {id:1,icon:'🍱',name:'치킨마요 도시락',sid:'gs25',store:'GS25 아주대점',dist:80,dl:'80m',disc:50,orig:4500,tag:'food',tl:3600,stock:3,urg:'high'},
+  {id:2,icon:'🥪',name:'BLT 샌드위치',sid:'cu',store:'CU 아주대후문점',dist:130,dl:'130m',disc:30,orig:3200,tag:'snack',tl:7200,stock:5,urg:'mid'},
+  {id:3,icon:'🍞',name:'크림치즈 베이글',sid:'gs25',store:'GS25 아주대점',dist:80,dl:'80m',disc:40,orig:2800,tag:'snack',tl:5400,stock:2,urg:'high'},
+  {id:4,icon:'🥤',name:'아이스 아메리카노',sid:'cu',store:'CU 아주대후문점',dist:130,dl:'130m',disc:20,orig:2500,tag:'drink',tl:10800,stock:8,urg:'low'},
+  {id:5,icon:'🍙',name:'참치마요 삼각김밥 2입',sid:'seven',store:'7-Eleven 아주대입구점',dist:210,dl:'210m',disc:60,orig:2400,tag:'food',tl:1800,stock:4,urg:'high'},
+  {id:6,icon:'🧃',name:'제주 감귤 주스',sid:'gs25',store:'GS25 아주대점',dist:80,dl:'80m',disc:25,orig:3000,tag:'drink',tl:14400,stock:6,urg:'low'},
+  {id:7,icon:'🥗',name:'닭가슴살 샐러드',sid:'seven',store:'7-Eleven 아주대입구점',dist:210,dl:'210m',disc:35,orig:5500,tag:'food',tl:9000,stock:2,urg:'mid'},
+  {id:8,icon:'🍰',name:'딸기 생크림 케이크',sid:'cu',store:'CU 아주대후문점',dist:130,dl:'130m',disc:50,orig:4000,tag:'snack',tl:3000,stock:1,urg:'high'}
+];
+
+var filtered=[].concat(deals);
+var sortDist=true;
+var ecoPoints=420;
+var currentDeal=null;
+var mapInst=null;
+var mapMarkers={};
+var mapReady=false;
+var wishlist=[];
+
+function dp(d){return Math.round(d.orig*(1-d.disc/100));}
+function ft(s){return s<3600?Math.floor(s/60)+'분 후 만료':Math.floor(s/3600)+'시간 '+Math.floor((s%3600)/60)+'분';}
+function ul(u){return u==='high'?'🔥 곧 만료':u==='mid'?'⚡ 임박':'✅ 여유';}
+
+function switchPage(p){
+  document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.nb').forEach(function(x){x.classList.remove('active');});
+  var pages={home:'homePage',map:'mapPage',wish:'wishPage',my:'myPage'};
+  var navs={home:'navHome',map:'navMap',wish:'navWish',my:'navMy'};
+  document.getElementById(pages[p]).classList.add('active');
+  document.getElementById(navs[p]).classList.add('active');
+  if(p==='map'){setTimeout(function(){initMap();if(mapInst)mapInst.invalidateSize();},200);}
+  if(p==='wish') renderWishlist();
+}
+
+// ── MAP ──
+function initMap(){
+  if(mapReady) return;
+  if(typeof L === 'undefined'){
+    document.getElementById('map').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:#888;flex-direction:column;gap:8px"><div>⚠️ 지도 라이브러리 로딩 실패</div><div style="font-size:11px">인터넷 연결을 확인해 주세요</div></div>';
+    return;
+  }
+  var mapEl=document.getElementById('map');
+  if(!mapEl||mapEl.offsetHeight===0){mapEl.style.height='300px';}
+  mapReady=true;
+  try{
+  mapInst=L.map('map',{zoomControl:true}).setView([37.2797,127.0437],16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(mapInst);
+
+  // user marker
+  var uIco=L.divIcon({html:'<div style="width:14px;height:14px;background:#1a7a4a;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>',className:'',iconAnchor:[7,7]});
+  L.marker([37.280014,127.04364],{icon:uIco}).addTo(mapInst).bindPopup('<b>📍 나의 위치</b><br><small>아주대학교 정문</small>');
+
+  L.circle([37.2820,127.0463],{color:'#1a7a4a',fillColor:'#1a7a4a',fillOpacity:0.04,weight:1.5,dashArray:'6 4',radius:400}).addTo(mapInst);
+
+  stores.forEach(function(s){
+    var sd=deals.filter(function(d){return d.sid===s.id;});
+    var mx=Math.max.apply(null,sd.map(function(d){return d.disc;}));
+    var hot=sd.some(function(d){return d.urg==='high';});
+    var ih='<div style="background:'+s.color+';color:white;font-family:Syne,sans-serif;font-weight:700;font-size:11px;padding:5px 9px;border-radius:10px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25);border:2px solid white;display:flex;align-items:center;gap:4px;">'+(hot?'🔥':'🏪')+' '+s.name.split(' ')[0]+'<span style="background:rgba(255,255,255,.25);border-radius:6px;padding:1px 5px;">-'+mx+'%</span></div>';
+    var ico=L.divIcon({html:ih,className:'',iconAnchor:[0,0]});
+    var mk=L.marker([s.lat,s.lng],{icon:ico}).addTo(mapInst);
+    var pi=sd.map(function(d){return d.icon+' '+d.name+' <span class="pdisc">-'+d.disc+'%</span> → '+dp(d).toLocaleString()+'원';}).join('<br>');
+    var sid=s.id;
+    mk.bindPopup('<div style="min-width:190px"><div class="popup-name">'+s.name+'</div><div style="font-size:11px;color:#888;margin-bottom:7px">📍 '+s.addr+' · '+s.distM+'m</div><div class="popup-items">'+pi+'</div><button class="popup-btn" onclick="openStoreDeals(\''+sid+'\')">할인 상품 보기</button></div>',{maxWidth:250});
+    mapMarkers[s.id]=mk;
+  });
+  renderStoreList();
+  }catch(e){
+    mapReady=false;
+    document.getElementById('map').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:#888;">지도를 불러오지 못했어요 😢</div>';
+    console.error('Map init error:',e);
+  }
+}
+
+function openStoreDeals(sid){
+  var d=deals.filter(function(x){return x.sid===sid;})[0];
+  if(d){document.querySelectorAll('.mov').forEach(function(x){x.classList.remove('open');});openModal(d.id);}
+}
+
+function focusStore(sid){
+  var s=stores.find(function(x){return x.id===sid;});
+  if(!s||!mapInst) return;
+  mapInst.setView([s.lat,s.lng],18,{animate:true});
+  if(mapMarkers[sid]) mapMarkers[sid].openPopup();
+}
+
+function renderStoreList(){
+  var el=document.getElementById('storeList');
+  el.innerHTML=stores.map(function(s){
+    var sd=deals.filter(function(d){return d.sid===s.id;});
+    var pills=sd.slice(0,3).map(function(d){return '<div class="spill">'+d.icon+' '+d.name+' <span class="pd">-'+d.disc+'%</span></div>';}).join('');
+    var more=sd.length>3?'<div class="spill">+'+( sd.length-3)+'개 더</div>':'';
+    return '<div class="scard" onclick="focusStore(\''+s.id+'\')"><div class="sct"><div class="sbadge '+s.bc+'">'+s.emoji+'</div><div class="scname">'+s.name+'</div><div style="flex:1"></div><div class="sdist">📍 '+s.distM+'m</div></div><div style="font-size:12px;color:var(--muted);margin:3px 0 6px">'+s.addr+'</div><span class="opentag">🟢 24시간 영업</span><div class="sitems">'+pills+more+'</div></div>';
+  }).join('');
+}
+
+// ── HOME ──
+function renderDeals(){
+  var el=document.getElementById('dealsList');
+  var data=filtered.slice().sort(function(a,b){return sortDist?a.dist-b.dist:b.disc-a.disc;});
+  document.getElementById('statItems').textContent=data.length;
+  document.getElementById('statStores').textContent=new Set(data.map(function(d){return d.store;})).size;
+  if(!data.length){el.innerHTML='<div class="empty-state"><div class="ei">🔍</div><h3>해당 조건의 상품이 없어요</h3><p>다른 필터를 선택해 보세요</p></div>';return;}
+  el.innerHTML=data.map(function(d,i){
+    var inWish=wishlist.indexOf(d.id)>=0;
+    return '<div class="dc" style="animation-delay:'+i*.05+'s" onclick="openModal('+d.id+')">'
+      +'<div class="ct"><div class="dicon">'+d.icon+'</div><div class="dinfo"><div class="dname">'+d.name+'</div><div class="dsname">'+d.store+'</div>'
+      +'<div class="dbadge" onclick="event.stopPropagation();goMapStore(\''+d.sid+'\')">📍 '+d.dl+' — 지도 보기</div>'
+      +(inWish?'<div style="font-size:11px;color:var(--red);margin-top:3px">❤️ 찜됨</div>':'')
+      +'</div><div class="pcol"><div class="op">'+d.orig.toLocaleString()+'원</div><div class="dp">'+dp(d).toLocaleString()+'원</div><div><span class="dtag">-'+d.disc+'%</span></div></div></div>'
+      +'<div class="us '+d.urg+'"><span>'+ul(d.urg)+'</span><span>'+ft(d.tl)+'</span></div></div>';
+  }).join('');
+}
+
+function filterDeals(type,btn){
+  document.querySelectorAll('.fb').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  if(type==='all') filtered=deals.slice();
+  else if(type==='high') filtered=deals.filter(function(d){return d.disc>=50;});
+  else if(type==='close') filtered=deals.filter(function(d){return d.dist<=100;});
+  else filtered=deals.filter(function(d){return d.tag===type;});
+  renderDeals();
+}
+
+function toggleSort(){
+  sortDist=!sortDist;
+  document.querySelector('.sort-btn').textContent=sortDist?'거리순 ↕':'할인율순 ↕';
+  renderDeals();
+}
+
+function goMapStore(sid){
+  switchPage('map');
+  setTimeout(function(){focusStore(sid);},400);
+}
+
+// ── WISHLIST ──
+function renderWishlist(){
+  var el=document.getElementById('wishContent');
+  if(wishlist.length===0){
+    el.innerHTML='<div class="wish-empty"><div class="we-icon">💔</div><h3>아직 찜한 상품이 없어요</h3><p>마음에 드는 상품을 찜해보세요!</p></div>';
+    return;
+  }
+  var items=wishlist.map(function(id){return deals.find(function(d){return d.id===id;});}).filter(Boolean);
+  var totalOrig=items.reduce(function(s,d){return s+d.orig;},0);
+  var totalDisc=items.reduce(function(s,d){return s+dp(d);},0);
+  var saved=totalOrig-totalDisc;
+  var cards=items.map(function(d){
+    return '<div class="wcard" onclick="openModal('+d.id+')">'
+      +'<div class="wcard-icon">'+d.icon+'</div>'
+      +'<div class="wcard-info"><div class="wcard-name">'+d.name+'</div><div class="wcard-store">'+d.store+'</div><div class="wcard-price">'+dp(d).toLocaleString()+'원</div></div>'
+      +'<div class="wcard-right"><div class="wcard-disc">-'+d.disc+'%</div><button class="wcard-del" onclick="event.stopPropagation();removeWish('+d.id+')">🗑️</button></div>'
+      +'</div>';
+  }).join('');
+  var summary='<div class="wish-summary">'
+    +'<div class="ws-row"><span>상품 '+items.length+'개</span><span>'+totalOrig.toLocaleString()+'원</span></div>'
+    +'<div class="ws-row"><span>할인 금액</span><span style="color:var(--red)">-'+saved.toLocaleString()+'원</span></div>'
+    +'<div class="ws-row"><span>총 결제 예정</span><span>'+totalDisc.toLocaleString()+'원</span></div>'
+    +'</div>';
+  el.innerHTML=summary+cards;
+}
+
+function removeWish(id){
+  var idx=wishlist.indexOf(id);
+  if(idx>=0) wishlist.splice(idx,1);
+  renderWishlist();
+  renderDeals();
+  updateWishBtn();
+  showToast('찜 목록에서 제거했어요');
+}
+
+// ── MODAL ──
+function openModal(id){
+  currentDeal=deals.find(function(d){return d.id===id;});
+  var d=currentDeal;
+  document.getElementById('mIcon').textContent=d.icon;
+  document.getElementById('mName').textContent=d.name;
+  document.getElementById('mStore').textContent=d.store;
+  document.getElementById('mOrig').textContent=d.orig.toLocaleString()+'원';
+  document.getElementById('mDisc').textContent=dp(d).toLocaleString()+'원';
+  document.getElementById('mTag').textContent='-'+d.disc+'%';
+  document.getElementById('mDist').textContent=d.dl;
+  document.getElementById('mTime').textContent=ft(d.tl);
+  document.getElementById('mStock').textContent=d.stock+'개 남음';
+  document.getElementById('claimBtn').textContent='QR 코드 받기';
+  document.getElementById('claimBtn').style.background='';
+  document.getElementById('qrSec').classList.remove('show');
+  updateWishBtn();
+  document.getElementById('mov').classList.add('open');
+}
+
+function updateWishBtn(){
+  if(!currentDeal) return;
+  var wb=document.getElementById('wishBtn');
+  var inW=wishlist.indexOf(currentDeal.id)>=0;
+  wb.textContent=inW?'❤️ 찜 취소':'🤍 찜하기';
+  wb.className='mbtn wish'+(inW?' added':'');
+}
+
+function toggleWish(){
+  if(!currentDeal) return;
+  var idx=wishlist.indexOf(currentDeal.id);
+  if(idx>=0){wishlist.splice(idx,1);showToast('찜 목록에서 제거했어요');}
+  else{wishlist.push(currentDeal.id);showToast('❤️ 찜 목록에 추가했어요!');}
+  updateWishBtn();
+  renderDeals();
+}
+
+function closeModal(e){
+  if(e.target===document.getElementById('mov'))
+    document.getElementById('mov').classList.remove('open');
+}
+
+function claimDeal(){
+  document.getElementById('qrSec').classList.add('show');
+  document.getElementById('claimBtn').textContent='✅ QR 발급 완료!';
+  document.getElementById('claimBtn').style.background='#4caf50';
+  ecoPoints+=20;
+  document.getElementById('ecoText').textContent=ecoPoints;
+  document.getElementById('ecoPtsNum').textContent=ecoPoints;
+  var left=500-(ecoPoints%500);
+  document.getElementById('ecoNxt').textContent='다음 쿠폰까지 '+left+'p 남았어요!';
+  document.getElementById('ecoBar').style.width=Math.min(100,(ecoPoints%500)/5)+'%';
+  showToast('🌿 에코포인트 20P 적립! 총 '+ecoPoints+'P');
+}
+
+function goMapFromModal(){
+  if(!currentDeal) return;
+  var sid=currentDeal.sid;
+  document.getElementById('mov').classList.remove('open');
+  switchPage('map');
+  setTimeout(function(){focusStore(sid);},400);
+}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(function(){t.classList.remove('show');},2500);
+}
+
+setInterval(function(){
+  deals.forEach(function(d){if(d.tl>0) d.tl-=30;});
+  renderDeals();
+},30000);
+
+renderDeals();
+</script>
+</body>
+</html>
